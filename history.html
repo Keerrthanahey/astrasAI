@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threat History - AstrasAI</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <img src="globe.png.png" alt="AstrasAI Logo" class="logo-image">
+                <span>AstrasAI</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="history.html" class="active">History</a></li>
+                <li><a href="#about">About</a></li>
+            </ul>
+            <div class="nav-actions">
+                <span class="user-info" id="userInfo">Welcome, User</span>
+                <button class="btn btn-outline" onclick="logout()">Logout</button>
+            </div>
+            <div class="nav-toggle">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- History Content -->
+    <div class="history-container">
+        <!-- History Header -->
+        <div class="history-header">
+            <div class="history-title">
+                <h1><i class="fas fa-history"></i> Threat History</h1>
+                <p>Comprehensive timeline of all detected threats and their evolution</p>
+            </div>
+            
+            <!-- Statistics Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="totalThreats">0</h3>
+                        <p>Total Threats</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-road"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="roadThreats">0</h3>
+                        <p>Road Threats</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-mountain"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="glacialThreats">0</h3>
+                        <p>Glacial Threats</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-tint"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h3 id="drainageThreats">0</h3>
+                        <p>Drainage Threats</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters and Controls -->
+        <div class="history-controls">
+            <div class="filter-group">
+                <label for="typeFilter">Threat Type:</label>
+                <select id="typeFilter">
+                    <option value="all">All Types</option>
+                    <option value="road">Road Networks</option>
+                    <option value="glacial">Glacial Lakes</option>
+                    <option value="drainage">Drainage Systems</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="severityFilter">Severity:</label>
+                <select id="severityFilter">
+                    <option value="all">All Severities</option>
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="categoryFilter">Category:</label>
+                <select id="categoryFilter">
+                    <option value="all">All Categories</option>
+                    <option value="temporary">Temporary</option>
+                    <option value="permanent">Permanent</option>
+                    <option value="expansion">Expansion</option>
+                    <option value="blockage">Blockage</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <label for="dateFilter">Time Range:</label>
+                <select id="dateFilter">
+                    <option value="all">All Time</option>
+                    <option value="24h">Last 24 Hours</option>
+                    <option value="7d">Last 7 Days</option>
+                    <option value="30d">Last 30 Days</option>
+                    <option value="90d">Last 90 Days</option>
+                </select>
+            </div>
+            
+            <div class="filter-group">
+                <button class="btn btn-primary" onclick="exportHistory()">
+                    <i class="fas fa-download"></i> Export Data
+                </button>
+            </div>
+        </div>
+
+        <!-- History Timeline -->
+        <div class="history-timeline">
+            <div class="timeline-header">
+                <h2>Threat Evolution Timeline</h2>
+                <div class="timeline-controls">
+                    <button class="btn btn-outline" onclick="toggleAutoRefresh()">
+                        <i class="fas fa-sync-alt"></i> Auto Refresh
+                    </button>
+                    <button class="btn btn-outline" onclick="clearFilters()">
+                        <i class="fas fa-filter"></i> Clear Filters
+                    </button>
+                </div>
+            </div>
+            
+            <div class="timeline-container" id="timelineContainer">
+                <!-- Timeline items will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Map View -->
+        <div class="history-map">
+            <div class="map-header">
+                <h2>Historical Threat Locations</h2>
+                <div class="map-controls">
+                    <button class="btn btn-outline" onclick="showAllLocations()">
+                        <i class="fas fa-globe"></i> Show All
+                    </button>
+                    <button class="btn btn-outline" onclick="showActiveOnly()">
+                        <i class="fas fa-eye"></i> Active Only
+                    </button>
+                </div>
+            </div>
+            <div id="historyMap" class="history-map-container"></div>
+        </div>
+    </div>
+
+    <!-- Threat Detail Modal -->
+    <div id="threatDetailModal" class="modal">
+        <div class="modal-content large">
+            <span class="close" onclick="closeThreatModal()">&times;</span>
+            <div id="threatDetailContent">
+                <!-- Threat details will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/main.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/threats.js"></script>
+    <script>
+        let historyMap;
+        let autoRefreshInterval;
+        let isAutoRefresh = false;
+
+        // Check authentication on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!isAuthenticated()) {
+                window.location.href = 'login.html';
+            } else {
+                const user = getCurrentUser();
+                document.getElementById('userInfo').textContent = `Welcome, ${user.name}`;
+                
+                initializeHistoryPage();
+            }
+        });
+
+        function initializeHistoryPage() {
+            initializeHistoryMap();
+            loadThreatStatistics();
+            loadHistoryTimeline();
+            setupFilters();
+        }
+
+        function initializeHistoryMap() {
+            historyMap = L.map('historyMap').setView([20, 0], 2);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(historyMap);
+            
+            loadThreatMarkers();
+        }
+
+        function loadThreatMarkers() {
+            const threats = threats.getAllThreats();
+            
+            threats.forEach(threat => {
+                const markerColor = getThreatColor(threat);
+                const marker = L.circleMarker(threat.coordinates, {
+                    radius: 8,
+                    fillColor: markerColor,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                });
+
+                marker.bindPopup(`
+                    <div class="threat-popup">
+                        <h3>${threat.title}</h3>
+                        <p><strong>Type:</strong> ${threat.type}</p>
+                        <p><strong>Severity:</strong> <span class="threat-level ${threat.severity}">${threat.severity.toUpperCase()}</span></p>
+                        <p><strong>Status:</strong> ${threat.status}</p>
+                        <p><strong>Last Updated:</strong> ${new Date(threat.lastUpdated).toLocaleString()}</p>
+                        <button class="btn btn-primary btn-sm" onclick="showThreatDetails('${threat.id}')">
+                            View Details
+                        </button>
+                    </div>
+                `);
+
+                marker.addTo(historyMap);
+            });
+        }
+
+        function getThreatColor(threat) {
+            // Special handling for temporary road blockings
+            if (threat.type === 'road' && (
+                threat.category === 'metro_work' || 
+                threat.category === 'event_closure' || 
+                threat.category === 'emergency_repair' || 
+                threat.category === 'utility_work' ||
+                threat.category === 'temporary'
+            )) {
+                return '#000000'; // Black dots for temporary road blockings
+            }
+            
+            // Default color based on severity
+            switch(threat.severity) {
+                case 'critical': return '#dc2626';
+                case 'high': return '#ef4444';
+                case 'medium': return '#f59e0b';
+                case 'low': return '#10b981';
+                default: return '#6b7280';
+            }
+        }
+
+        function loadThreatStatistics() {
+            const stats = threats.getThreatStatistics();
+            
+            document.getElementById('totalThreats').textContent = stats.total;
+            document.getElementById('roadThreats').textContent = stats.byType.road;
+            document.getElementById('glacialThreats').textContent = stats.byType.glacial;
+            document.getElementById('drainageThreats').textContent = stats.byType.drainage;
+        }
+
+        function loadHistoryTimeline() {
+            const container = document.getElementById('timelineContainer');
+            const history = threats.getThreatHistory();
+            
+            // Sort by timestamp (newest first)
+            const sortedHistory = history.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            container.innerHTML = '';
+            
+            if (sortedHistory.length === 0) {
+                container.innerHTML = '<div class="no-data">No threat history available</div>';
+                return;
+            }
+            
+            sortedHistory.forEach((entry, index) => {
+                const timelineItem = createTimelineItem(entry, index);
+                container.appendChild(timelineItem);
+            });
+        }
+
+        function createTimelineItem(entry, index) {
+            const item = document.createElement('div');
+            item.className = `timeline-item ${entry.severity}`;
+            
+            const timeAgo = getTimeAgo(new Date(entry.timestamp));
+            
+            item.innerHTML = `
+                <div class="timeline-marker">
+                    <i class="fas ${getThreatIcon(entry.type)}"></i>
+                </div>
+                <div class="timeline-content">
+                    <div class="timeline-header">
+                        <h3>${entry.title}</h3>
+                        <div class="timeline-meta">
+                            <span class="threat-level ${entry.severity}">${entry.severity.toUpperCase()}</span>
+                            <span class="timeline-time">${timeAgo}</span>
+                        </div>
+                    </div>
+                    <div class="timeline-body">
+                        <p><strong>Location:</strong> ${entry.location}</p>
+                        <p><strong>Type:</strong> ${entry.type} | <strong>Category:</strong> ${entry.category}</p>
+                        <p>${entry.description}</p>
+                        <div class="timeline-actions">
+                            <button class="btn btn-outline btn-sm" onclick="showThreatDetails('${entry.id}')">
+                                <i class="fas fa-info-circle"></i> Details
+                            </button>
+                            <button class="btn btn-outline btn-sm" onclick="focusOnThreat('${entry.id}')">
+                                <i class="fas fa-map-marker-alt"></i> View on Map
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            return item;
+        }
+
+        function getThreatIcon(type) {
+            switch(type) {
+                case 'road': return 'fa-road';
+                case 'glacial': return 'fa-mountain';
+                case 'drainage': return 'fa-tint';
+                default: return 'fa-exclamation-triangle';
+            }
+        }
+
+        function getTimeAgo(date) {
+            const now = new Date();
+            const diff = now - date;
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(diff / 3600000);
+            const days = Math.floor(diff / 86400000);
+            
+            if (minutes < 60) return `${minutes}m ago`;
+            if (hours < 24) return `${hours}h ago`;
+            return `${days}d ago`;
+        }
+
+        function setupFilters() {
+            const typeFilter = document.getElementById('typeFilter');
+            const severityFilter = document.getElementById('severityFilter');
+            const categoryFilter = document.getElementById('categoryFilter');
+            const dateFilter = document.getElementById('dateFilter');
+            
+            [typeFilter, severityFilter, categoryFilter, dateFilter].forEach(filter => {
+                filter.addEventListener('change', applyFilters);
+            });
+        }
+
+        function applyFilters() {
+            const typeFilter = document.getElementById('typeFilter').value;
+            const severityFilter = document.getElementById('severityFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+            
+            const history = threats.getThreatHistory();
+            let filteredHistory = history;
+            
+            // Apply filters
+            if (typeFilter !== 'all') {
+                filteredHistory = filteredHistory.filter(entry => entry.type === typeFilter);
+            }
+            
+            if (severityFilter !== 'all') {
+                filteredHistory = filteredHistory.filter(entry => entry.severity === severityFilter);
+            }
+            
+            if (categoryFilter !== 'all') {
+                filteredHistory = filteredHistory.filter(entry => entry.category === categoryFilter);
+            }
+            
+            if (dateFilter !== 'all') {
+                const now = new Date();
+                const filterDate = new Date();
+                
+                switch(dateFilter) {
+                    case '24h':
+                        filterDate.setHours(now.getHours() - 24);
+                        break;
+                    case '7d':
+                        filterDate.setDate(now.getDate() - 7);
+                        break;
+                    case '30d':
+                        filterDate.setDate(now.getDate() - 30);
+                        break;
+                    case '90d':
+                        filterDate.setDate(now.getDate() - 90);
+                        break;
+                }
+                
+                filteredHistory = filteredHistory.filter(entry => new Date(entry.timestamp) >= filterDate);
+            }
+            
+            // Update timeline
+            updateTimeline(filteredHistory);
+        }
+
+        function updateTimeline(filteredHistory) {
+            const container = document.getElementById('timelineContainer');
+            container.innerHTML = '';
+            
+            if (filteredHistory.length === 0) {
+                container.innerHTML = '<div class="no-data">No threats match the selected filters</div>';
+                return;
+            }
+            
+            const sortedHistory = filteredHistory.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            sortedHistory.forEach((entry, index) => {
+                const timelineItem = createTimelineItem(entry, index);
+                container.appendChild(timelineItem);
+            });
+        }
+
+        function showThreatDetails(threatId) {
+            const threat = threats.getThreatById(threatId);
+            if (!threat) return;
+            
+            const modal = document.getElementById('threatDetailModal');
+            const content = document.getElementById('threatDetailContent');
+            
+            content.innerHTML = `
+                <div class="threat-detail">
+                    <h2>${threat.title}</h2>
+                    <div class="threat-detail-grid">
+                        <div class="detail-section">
+                            <h3>Basic Information</h3>
+                            <div class="detail-item">
+                                <strong>Type:</strong> ${threat.type}
+                            </div>
+                            <div class="detail-item">
+                                <strong>Category:</strong> ${threat.category}
+                            </div>
+                            <div class="detail-item">
+                                <strong>Severity:</strong> <span class="threat-level ${threat.severity}">${threat.severity.toUpperCase()}</span>
+                            </div>
+                            <div class="detail-item">
+                                <strong>Status:</strong> ${threat.status}
+                            </div>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h3>Location & Impact</h3>
+                            <div class="detail-item">
+                                <strong>Location:</strong> ${threat.location}
+                            </div>
+                            <div class="detail-item">
+                                <strong>Coordinates:</strong> ${threat.coordinates[0]}, ${threat.coordinates[1]}
+                            </div>
+                            <div class="detail-item">
+                                <strong>Affected Area:</strong> ${threat.affectedArea}
+                            </div>
+                            <div class="detail-item">
+                                <strong>Impact:</strong> ${threat.impact}
+                            </div>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <h3>Timeline</h3>
+                            <div class="detail-item">
+                                <strong>Detected:</strong> ${new Date(threat.detectedAt).toLocaleString()}
+                            </div>
+                            <div class="detail-item">
+                                <strong>Last Updated:</strong> ${new Date(threat.lastUpdated).toLocaleString()}
+                            </div>
+                            <div class="detail-item">
+                                <strong>Resolution:</strong> ${threat.resolution}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="threat-description">
+                        <h3>Description</h3>
+                        <p>${threat.description}</p>
+                    </div>
+                    
+                    <div class="threat-actions">
+                        <button class="btn btn-primary" onclick="focusOnThreat('${threat.id}')">
+                            <i class="fas fa-map-marker-alt"></i> View on Map
+                        </button>
+                        <button class="btn btn-outline" onclick="closeThreatModal()">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            modal.style.display = 'block';
+        }
+
+        function focusOnThreat(threatId) {
+            const threat = threats.getThreatById(threatId);
+            if (threat && historyMap) {
+                historyMap.setView(threat.coordinates, 10);
+                closeThreatModal();
+            }
+        }
+
+        function closeThreatModal() {
+            document.getElementById('threatDetailModal').style.display = 'none';
+        }
+
+        function showAllLocations() {
+            if (historyMap) {
+                const threats = threats.getAllThreats();
+                const group = new L.featureGroup();
+                
+                threats.forEach(threat => {
+                    const marker = L.circleMarker(threat.coordinates, {
+                        radius: 8,
+                        fillColor: getThreatColor(threat.severity),
+                        color: '#fff',
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 0.8
+                    });
+                    group.addLayer(marker);
+                });
+                
+                historyMap.fitBounds(group.getBounds());
+            }
+        }
+
+        function showActiveOnly() {
+            if (historyMap) {
+                historyMap.eachLayer(layer => {
+                    if (layer instanceof L.CircleMarker) {
+                        historyMap.removeLayer(layer);
+                    }
+                });
+                
+                const activeThreats = threats.getActiveThreats();
+                activeThreats.forEach(threat => {
+                    const marker = L.circleMarker(threat.coordinates, {
+                        radius: 8,
+                        fillColor: getThreatColor(threat.severity),
+                        color: '#fff',
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 0.8
+                    });
+                    marker.addTo(historyMap);
+                });
+            }
+        }
+
+        function toggleAutoRefresh() {
+            isAutoRefresh = !isAutoRefresh;
+            
+            if (isAutoRefresh) {
+                autoRefreshInterval = setInterval(() => {
+                    loadHistoryTimeline();
+                    loadThreatStatistics();
+                }, 5000); // Refresh every 5 seconds
+            } else {
+                clearInterval(autoRefreshInterval);
+            }
+        }
+
+        function clearFilters() {
+            document.getElementById('typeFilter').value = 'all';
+            document.getElementById('severityFilter').value = 'all';
+            document.getElementById('categoryFilter').value = 'all';
+            document.getElementById('dateFilter').value = 'all';
+            
+            loadHistoryTimeline();
+        }
+
+        function exportHistory() {
+            const history = threats.getThreatHistory();
+            const dataStr = JSON.stringify(history, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `astrasai-threat-history-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+        }
+
+        // Close modal when clicking outside
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('threatDetailModal');
+            if (event.target === modal) {
+                closeThreatModal();
+            }
+        });
+    </script>
+</body>
+</html>

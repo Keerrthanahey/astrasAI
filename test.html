@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Page - astrasAI</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div style="padding: 2rem; max-width: 800px; margin: 0 auto;">
+        <h1>AstrasAI Button Test</h1>
+        
+        <div style="margin: 2rem 0;">
+            <h2>Navigation Buttons</h2>
+            <a href="index.html" class="btn btn-primary">Home</a>
+            <a href="dashboard.html" class="btn btn-outline">Dashboard</a>
+            <a href="history.html" class="btn btn-outline">History</a>
+            <a href="login.html" class="btn btn-outline">Login</a>
+            <a href="signup.html" class="btn btn-outline">Signup</a>
+        </div>
+        
+        <div style="margin: 2rem 0;">
+            <h2>Action Buttons</h2>
+            <button class="btn btn-primary" onclick="testAlert('Primary Button')">Primary Button</button>
+            <button class="btn btn-outline" onclick="testAlert('Outline Button')">Outline Button</button>
+            <button class="btn btn-secondary" onclick="testAlert('Secondary Button')">Secondary Button</button>
+        </div>
+        
+        <div style="margin: 2rem 0;">
+            <h2>Form Elements</h2>
+            <input type="text" placeholder="Test Input" style="padding: 0.5rem; margin: 0.5rem; border: 1px solid #ccc; border-radius: 4px;">
+            <button class="btn btn-primary" onclick="testSearch()">Search Test</button>
+        </div>
+        
+        <div style="margin: 2rem 0;">
+            <h2>JavaScript Test</h2>
+            <button class="btn btn-primary" onclick="testJavaScript()">Test JavaScript</button>
+            <div id="testResult" style="margin-top: 1rem; padding: 1rem; background: #f0f0f0; border-radius: 4px;"></div>
+        </div>
+    </div>
+
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/threats.js"></script>
+    <script src="assets/js/main.js"></script>
+    
+    <script>
+        function testAlert(message) {
+            alert(message + ' clicked!');
+        }
+        
+        function testSearch() {
+            const input = document.querySelector('input[type="text"]');
+            if (input && input.value) {
+                alert('Search for: ' + input.value);
+            } else {
+                alert('Please enter a search term');
+            }
+        }
+        
+        function testJavaScript() {
+            const resultDiv = document.getElementById('testResult');
+            
+            let results = [];
+            
+            // Test 1: Check if threats object exists
+            if (window.threats) {
+                results.push('✅ Threats object loaded');
+                const allThreats = window.threats.getAllThreats();
+                results.push(`✅ Found ${allThreats.length} threats`);
+            } else {
+                results.push('❌ Threats object not loaded');
+            }
+            
+            // Test 2: Check if auth functions exist
+            if (typeof isAuthenticated === 'function') {
+                results.push('✅ Auth functions loaded');
+            } else {
+                results.push('❌ Auth functions not loaded');
+            }
+            
+            // Test 3: Check if main functions exist
+            if (typeof showMessage === 'function') {
+                results.push('✅ Main functions loaded');
+            } else {
+                results.push('❌ Main functions not loaded');
+            }
+            
+            resultDiv.innerHTML = results.join('<br>');
+        }
+        
+        // Test on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Test page loaded');
+            console.log('Threats object:', window.threats);
+            console.log('Auth functions:', typeof isAuthenticated);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="shortcut icon" type="x-icon" href="globe.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstrasAI Dashboard - AI-Powered Earth Observation</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <img src="globe.png.png" alt="AstrasAI Logo" class="logo-image">
+                <span>AstrasAI</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="dashboard.html" class="active">Dashboard</a></li>
+                <li><a href="history.html">History</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+            <div class="nav-actions">
+                <span class="user-info" id="userInfo">Welcome, User</span>
+                <button class="btn btn-outline" onclick="logout()">Logout</button>
+            </div>
+            <div class="nav-toggle">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Dashboard Content -->
+    <div class="dashboard-container">
+        <!-- Map Section -->
+        <div class="map-section">
+            <!-- Left Side Legend -->
+            <div class="left-legend">
+                <div class="legend">
+                    <h3>Legend</h3>
+                    <div class="legend-item">
+                        <div class="legend-color glacial"></div>
+                        <span>Glacial Lakes</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color road"></div>
+                        <span>Road Networks</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color drainage"></div>
+                        <span>Drainage Systems</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color temporary"></div>
+                        <span>Temporary Road Blockings</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Map Controls -->
+            <div class="map-controls">
+                <div class="search-container">
+                    <input type="text" id="searchInput" placeholder="Search..." />
+                    <button id="searchBtn"><i class="fas fa-search"></i></button>
+                </div>
+                <div class="layer-controls">
+                    <h3>Layers</h3>
+                    <div class="layer-toggle">
+                        <input type="checkbox" id="glacialLakes" checked>
+                        <label for="glacialLakes">🧊 Glacial</label>
+                    </div>
+                    <div class="layer-toggle">
+                        <input type="checkbox" id="roadNetworks" checked>
+                        <label for="roadNetworks">🛣️ Roads</label>
+                    </div>
+                    <div class="layer-toggle">
+                        <input type="checkbox" id="drainageSystems" checked>
+                        <label for="drainageSystems">💧 Drainage</label>
+                    </div>
+                </div>
+            </div>
+            <div id="map"></div>
+        </div>
+
+        <!-- Threat Monitor Panel -->
+        <div class="threat-panel">
+            <div class="panel-header">
+                <h2><i class="fas fa-exclamation-triangle"></i> Threat Monitor</h2>
+                <div class="alert-count">
+                    <span id="alertCount">5</span> Active Alerts
+                </div>
+            </div>
+            
+            <div class="threat-filters">
+                <select id="threatFilter">
+                    <option value="all">All Threats</option>
+                    <option value="high">High Priority</option>
+                    <option value="medium">Medium Priority</option>
+                    <option value="low">Low Priority</option>
+                </select>
+                <select id="typeFilter">
+                    <option value="all">All Types</option>
+                    <option value="glacial">Glacial Lakes</option>
+                    <option value="road">Road Networks</option>
+                    <option value="drainage">Drainage Systems</option>
+                </select>
+            </div>
+
+            <div class="threat-list" id="threatList">
+                <!-- Threat cards will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for threat details -->
+    <div id="threatModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalContent">
+                <!-- Modal content will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/threats.js"></script>
+    <script src="assets/js/main.js"></script>
+    <script src="debug.js"></script>
+    <script>
+        let realTimeInterval;
+        
+        // Check authentication on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!isAuthenticated()) {
+                window.location.href = 'login.html';
+            } else {
+                const user = getCurrentUser();
+                document.getElementById('userInfo').textContent = `Welcome, ${user.name}`;
+                
+                // Initialize real-time updates
+                startRealTimeUpdates();
+            }
+        });
+        
+        function startRealTimeUpdates() {
+            // Check if threats object is available
+            if (!window.threats) {
+                console.error('Threats object not available');
+                return;
+            }
+            
+            // Update threats every second
+            realTimeInterval = setInterval(() => {
+                try {
+                    window.threats.simulateThreatUpdates();
+                    updateDashboard();
+                } catch (error) {
+                    console.error('Error in real-time updates:', error);
+                }
+            }, 1000);
+        }
+        
+        function updateDashboard() {
+            // Check if threats object is available
+            if (!window.threats) {
+                console.error('Threats object not available');
+                return;
+            }
+            
+            // Update threat count
+            const activeThreats = window.threats.getActiveThreats();
+            const alertCountElement = document.getElementById('alertCount');
+            if (alertCountElement) {
+                alertCountElement.textContent = activeThreats.length;
+            }
+            
+            // Update threat list
+            updateThreatList();
+            
+            // Update map markers
+            updateMapMarkers();
+        }
+        
+        function updateThreatList() {
+            const threatList = document.getElementById('threatList');
+            if (!threatList || !window.threats) return;
+            
+            const activeThreats = window.threats.getActiveThreats();
+            threatList.innerHTML = '';
+            
+            activeThreats.forEach(threat => {
+                const threatCard = createThreatCard(threat);
+                threatList.appendChild(threatCard);
+            });
+        }
+        
+        function updateMapMarkers() {
+            // Clear existing markers
+            if (window.map) {
+                window.map.eachLayer(layer => {
+                    if (layer instanceof L.CircleMarker) {
+                        window.map.removeLayer(layer);
+                    }
+                });
+            }
+            
+            // Add updated markers
+            addThreatMarkers();
+        }
+        
+        // Override the main.js functions to use the new threat system
+        function addThreatMarkers() {
+            if (!window.threats) return;
+            const activeThreats = window.threats.getActiveThreats();
+            
+            activeThreats.forEach(threat => {
+                const markerColor = getThreatColor(threat);
+                const marker = L.circleMarker(threat.coordinates, {
+                    radius: 8,
+                    fillColor: markerColor,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                });
+
+                marker.bindPopup(`
+                    <div class="threat-popup">
+                        <h3>${threat.title}</h3>
+                        <p><strong>Location:</strong> ${threat.location}</p>
+                        <p><strong>Date:</strong> ${new Date(threat.detectedAt).toLocaleDateString()}</p>
+                        <p><strong>Level:</strong> <span class="threat-level ${threat.severity}">${threat.severity.toUpperCase()}</span></p>
+                        <p>${threat.description}</p>
+                    </div>
+                `);
+
+                marker.addTo(window.map);
+            });
+        }
+        
+        function getThreatColor(threat) {
+            // Special handling for temporary road blockings
+            if (threat.type === 'road' && (
+                threat.category === 'metro_work' || 
+                threat.category === 'event_closure' || 
+                threat.category === 'emergency_repair' || 
+                threat.category === 'utility_work' ||
+                threat.category === 'temporary'
+            )) {
+                return '#000000'; // Black dots for temporary road blockings
+            }
+            
+            // Default color based on severity
+            switch(threat.severity) {
+                case 'critical': return '#dc2626';
+                case 'high': return '#ef4444';
+                case 'medium': return '#f59e0b';
+                case 'low': return '#10b981';
+                default: return '#6b7280';
+            }
+        }
+        
+        function createThreatCard(threat) {
+            const card = document.createElement('div');
+            card.className = `threat-card ${threat.severity}`;
+            card.innerHTML = `
+                <div class="threat-header">
+                    <div class="threat-title">${threat.title}</div>
+                    <div class="threat-level ${threat.severity}">${threat.severity.toUpperCase()}</div>
+                </div>
+                <div class="threat-location">
+                    <i class="fas fa-map-marker-alt"></i>
+                    ${threat.location}
+                </div>
+                <div class="threat-date">${new Date(threat.detectedAt).toLocaleDateString()}</div>
+                <div class="threat-description">${threat.description}</div>
+            `;
+
+            card.addEventListener('click', () => showThreatDetails(threat));
+            return card;
+        }
+        
+        function showThreatDetails(threat) {
+            const modal = document.getElementById('threatModal');
+            const modalContent = document.getElementById('modalContent');
+            
+            modalContent.innerHTML = `
+                <h2>${threat.title}</h2>
+                <div class="threat-details">
+                    <div class="detail-item">
+                        <strong>Location:</strong> ${threat.location}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Type:</strong> ${threat.type} | <strong>Category:</strong> ${threat.category}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Severity:</strong> <span class="threat-level ${threat.severity}">${threat.severity.toUpperCase()}</span>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Status:</strong> ${threat.status}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Detected:</strong> ${new Date(threat.detectedAt).toLocaleString()}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Last Updated:</strong> ${new Date(threat.lastUpdated).toLocaleString()}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Affected Area:</strong> ${threat.affectedArea}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Impact:</strong> ${threat.impact}
+                    </div>
+                    <div class="detail-item">
+                        <strong>Resolution:</strong> ${threat.resolution}
+                    </div>
+                </div>
+                <div class="threat-description-full">
+                    <h3>Description</h3>
+                    <p>${threat.description}</p>
+                </div>
+                <div class="threat-actions">
+                    <button class="btn btn-primary" onclick="focusOnThreat('${threat.id}')">
+                        <i class="fas fa-map-marker-alt"></i>
+                        View on Map
+                    </button>
+                    <button class="btn btn-outline" onclick="closeModal()">
+                        Close
+                    </button>
+                </div>
+            `;
+            
+            modal.style.display = 'block';
+        }
+        
+        function focusOnThreat(threatId) {
+            if (!window.threats) return;
+            const threat = window.threats.getThreatById(threatId);
+            if (threat && window.map) {
+                window.map.setView(threat.coordinates, 10);
+                closeModal();
+            }
+        }
+        
+        function closeModal() {
+            document.getElementById('threatModal').style.display = 'none';
+        }
+        
+        // Clean up interval on page unload
+        window.addEventListener('beforeunload', function() {
+            if (realTimeInterval) {
+                clearInterval(realTimeInterval);
+            }
+        });
+    </script>
+</body>
+</html>
